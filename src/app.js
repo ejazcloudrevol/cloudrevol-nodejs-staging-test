@@ -1,30 +1,24 @@
 import express from "express";
-import cors from "cors";
-import morgan from "morgan";
-
-import * as middleware from "./utils/middleware.js";
 import helloRoute from "./routes/helloRouter.js";
 
 const app = express();
-
-// parse json request body
-app.use(express.json());
-
-// enable cors
-app.use(cors());
-
-// request logger middleware
-app.use(morgan("tiny"));
-
-// healthcheck endpoint
-app.get("/", (req, res) => {
-  res.status(200).send({ status: "ok" });
+app.disable("x-powered-by");
+app.disable("trust proxy");
+app.use((req, res, next) => {
+  res.set({
+    "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "DENY",
+    "Referrer-Policy": "no-referrer",
+    "Cache-Control": "no-store"
+  });
+  next();
 });
-
+app.use(express.json({ limit: "16kb" }));
+app.get("/", (req, res) => res.status(200).json({ status: "ok", service: "CloudRevol Node.js staging" }));
 app.use("/hello", helloRoute);
-
-// custom middleware
-app.use(middleware.unknownEndpoint);
-app.use(middleware.errorHandler);
-
+app.use((req, res) => res.status(404).json({ error: "Not found" }));
+app.use((error, req, res, next) => {
+  if (res.headersSent) return next(error);
+  res.status(error.status === 400 ? 400 : error.status === 413 ? 413 : 500).json({ error: "Request failed" });
+});
 export default app;

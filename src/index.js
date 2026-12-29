@@ -1,16 +1,11 @@
-import http from "http";
-import { config } from "dotenv";
 import app from "./app.js";
-import * as logger from "./utils/logger.js";
-
-if (process.env.NODE_ENV !== "production") {
-	config();
+const port = Number(process.env.PORT || 3001);
+if (!Number.isInteger(port) || port < 1 || port > 65535) {
+  throw new Error("Invalid PORT");
 }
-const server = http.createServer(app);
-
-const PORT = process.env.PORT || 3003;
-
-server.listen(PORT, () => {
-	logger.info(`Server listening at http://localhost:${PORT}`);
-	logger.info(`Access the root route at http://localhost:${PORT}/hello`);
-});
+const server = app.listen(port, "0.0.0.0", () => console.log("Node.js staging service ready"));
+server.requestTimeout = 30000;
+server.headersTimeout = 15000;
+for (const signal of ["SIGTERM", "SIGINT"]) {
+  process.on(signal, () => server.close(() => process.exit(0)));
+}
